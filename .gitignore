@@ -1,0 +1,9 @@
+# EPIAS hesap bilgisi ve calistirma sirasinda uretilen dosyalar depoya girmez
+*_kimlik.env
+*.env
+code/veri/ham/
+code/veri/epias_*_saatlik.csv
+code/veri/ember/
+code/veri/faktorler/
+code/analiz/cikti/
+__pycache__/
