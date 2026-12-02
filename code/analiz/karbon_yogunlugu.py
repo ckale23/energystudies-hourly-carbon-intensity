@@ -217,8 +217,8 @@ def ols(y, X):
         for l in range(1, L + 1):
             G = u[l:].T @ u[:-l]; S = S + (1 - l / (L + 1)) * (G + G.T)
         se_nw[L] = np.sqrt(np.diag(XtX @ S @ XtX * n / (n - k)))
-    return (b, np.sqrt(np.diag(V)), 1 - (e ** 2).sum() / ((y - y.mean()) ** 2).sum(), se_nw,
-            float(np.corrcoef(e[1:], e[:-1])[0, 1]))
+    ac = {k: float(np.corrcoef(e[k:], e[:-k])[0, 1]) for k in (1, 24, 168)}   # artik otokorelasyonu (Revizyon 2, H2-2 gecikme gerekcesi)
+    return (b, np.sqrt(np.diag(V)), 1 - (e ** 2).sum() / ((y - y.mean()) ** 2).sum(), se_nw, ac)
 
 
 g = rt[rt.year.isin(YEARS_FULL)].dropna(subset=["CI"]).sort_values("ts")
@@ -227,7 +227,7 @@ rows = []
 for xs, lab in [(["ren_share"], "renewable share"), (["vre_share"], "wind+solar share"), (["hydro_share"], "hydro share"), (["vre_share", "hydro_share"], "wind+solar + hydro"),
                 (["gas_share"], "gas share"), (["coal_share"], "coal share")]:
     b, se, r2, se_nw, ac1 = ols(g.CI.values, [g[x].values for x in xs] + [yd[:, i] for i in range(yd.shape[1])])
-    rows.append(dict(regressors=lab, n=len(g), r2=r2, resid_ac1=ac1, **{f"b_{x}_per_pp": b[i + 1] / 100 for i, x in enumerate(xs)},
+    rows.append(dict(regressors=lab, n=len(g), r2=r2, resid_ac1=ac1[1], resid_ac24=ac1[24], resid_ac168=ac1[168], **{f"b_{x}_per_pp": b[i + 1] / 100 for i, x in enumerate(xs)},
                      **{f"se_{x}_per_pp": se[i + 1] / 100 for i, x in enumerate(xs)},
                      **{f"se_nw{L}_{x}_per_pp": se_nw[L][i + 1] / 100 for L in (NW_LAG,) + NW_LAGS_SENS for i, x in enumerate(xs)}))
 pd.DataFrame(rows).to_csv(os.path.join(OUT, "T6_karma_iliskisi.csv"), index=False)
