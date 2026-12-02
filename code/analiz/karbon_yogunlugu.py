@@ -202,18 +202,22 @@ hm = rt[rt.year.isin(YEARS_FULL)].groupby(["month", "hour"]).CI.mean().unstack(1
 
 # ---- T6 CI ile uretim karmasi iliskisi (saatlik; yil sabit etkili EKK, yalnizca tanimlayici)
 NW_LAG = 168   # Newey-West gecikmesi: bir hafta (gunluk ve haftalik dongu), Newey ve West (1987)
+NW_LAGS_SENS = (336, 720)   # duyarlilik: iki hafta ve otuz gun (Revizyon 2, H2-2)
 
 
 def ols(y, X):
-    """EKK; HC1 ve Newey-West (Bartlett agirlikli, NW_LAG) standart hatalari, R2 ve artiklarin birinci derece otokorelasyonu.
-    Gozlemler zaman sirasinda olmalidir."""
+    """EKK; HC1 ve Newey-West (Bartlett agirlikli; NW_LAG ve NW_LAGS_SENS gecikmeleri) standart hatalari, R2 ve artiklarin
+    birinci derece otokorelasyonu. Gozlemler zaman sirasinda olmalidir."""
     X = np.column_stack([np.ones(len(y))] + X); b = np.linalg.lstsq(X, y, rcond=None)[0]; e = y - X @ b
-    n, k = X.shape; XtX = np.linalg.pinv(X.T @ X); u = X * e[:, None]; S = u.T @ u
-    V = XtX @ S @ XtX * n / (n - k)
-    for l in range(1, NW_LAG + 1):
-        G = u[l:].T @ u[:-l]; S = S + (1 - l / (NW_LAG + 1)) * (G + G.T)
-    Vnw = XtX @ S @ XtX * n / (n - k)
-    return (b, np.sqrt(np.diag(V)), 1 - (e ** 2).sum() / ((y - y.mean()) ** 2).sum(), np.sqrt(np.diag(Vnw)),
+    n, k = X.shape; XtX = np.linalg.pinv(X.T @ X); u = X * e[:, None]; S0 = u.T @ u
+    V = XtX @ S0 @ XtX * n / (n - k)
+    se_nw = {}
+    for L in (NW_LAG,) + NW_LAGS_SENS:
+        S = S0.copy()
+        for l in range(1, L + 1):
+            G = u[l:].T @ u[:-l]; S = S + (1 - l / (L + 1)) * (G + G.T)
+        se_nw[L] = np.sqrt(np.diag(XtX @ S @ XtX * n / (n - k)))
+    return (b, np.sqrt(np.diag(V)), 1 - (e ** 2).sum() / ((y - y.mean()) ** 2).sum(), se_nw,
             float(np.corrcoef(e[1:], e[:-1])[0, 1]))
 
 
@@ -225,7 +229,7 @@ for xs, lab in [(["ren_share"], "renewable share"), (["vre_share"], "wind+solar 
     b, se, r2, se_nw, ac1 = ols(g.CI.values, [g[x].values for x in xs] + [yd[:, i] for i in range(yd.shape[1])])
     rows.append(dict(regressors=lab, n=len(g), r2=r2, resid_ac1=ac1, **{f"b_{x}_per_pp": b[i + 1] / 100 for i, x in enumerate(xs)},
                      **{f"se_{x}_per_pp": se[i + 1] / 100 for i, x in enumerate(xs)},
-                     **{f"se_nw{NW_LAG}_{x}_per_pp": se_nw[i + 1] / 100 for i, x in enumerate(xs)}))
+                     **{f"se_nw{L}_{x}_per_pp": se_nw[L][i + 1] / 100 for L in (NW_LAG,) + NW_LAGS_SENS for i, x in enumerate(xs)}))
 pd.DataFrame(rows).to_csv(os.path.join(OUT, "T6_karma_iliskisi.csv"), index=False)
 # binned: yenilenebilir payi dilimlerine gore CI
 g = g.copy(); g["ren_bin"] = pd.cut(g.ren_share, np.arange(0, 1.01, 0.1))
@@ -312,11 +316,17 @@ for y in YEARS_FULL:
                      gas_gross_eff_implied=56100 * 3.6 / 1000 / EF_A[nearest_year(y)]["naturalGas"]))   # IPCC 2006 Tablo 2.2 dogal gaz 56 100 kg CO2/TJ
 pd.DataFrame(_r13).to_csv(os.path.join(OUT, "T13_sabit_faktor.csv"), index=False)
 
-# T14 B seti net taban: tum kaynaklar UEVM (net) x B; karsilastirma: B seti birincil (hibrit, brut termik) seri
+# T14 B seti net taban: tum kaynaklar UEVM (net) x B; karsilastirma: B seti birincil (hibrit, brut termik) seri.
+# Revizyon 2 (H3-1): ayni faktor setiyle iki tabanin ortalama gunluk profil genligi, en yuksek/en dusuk saat ve saatlik korelasyon
 _r14 = []
 for y in YEARS_FULL:
-    d = UEVM_DF[UEVM_DF.year == y]; c, _ = ci(d, SETS["B_fuel_direct"]); h = _yrs[_yrs.year == y]; ch, _ = ci(h, SETS["B_fuel_direct"])
-    _r14.append(dict(year=y, CI_B_net_uevm_gw=_wm(c, d.gen_sum), CI_B_hybrid_gw=_wm(ch, h.gen_sum)))
+    d = UEVM_DF[UEVM_DF.year == y].set_index("ts"); c, _ = ci(d, SETS["B_fuel_direct"])
+    h = _yrs[_yrs.year == y].set_index("ts"); ch, _ = ci(h, SETS["B_fuel_direct"])
+    pn = c.groupby(c.index.hour).mean(); ph = ch.groupby(ch.index.hour).mean()
+    _r14.append(dict(year=y, CI_B_net_uevm_gw=_wm(c, d.gen_sum), CI_B_hybrid_gw=_wm(ch, h.gen_sum),
+                     amplitude_B_net=float(pn.max() - pn.min()), amplitude_B_hybrid=float(ph.max() - ph.min()),
+                     peak_hour_net=int(pn.idxmax()), peak_hour_hybrid=int(ph.idxmax()), min_hour_net=int(pn.idxmin()),
+                     min_hour_hybrid=int(ph.idxmin()), r_hourly=float(c.corr(ch.reindex(c.index)))))
 pd.DataFrame(_r14).to_csv(os.path.join(OUT, "T14_B_net_taban.csv"), index=False)
 
 # T15 jeotermal payi ve duyarlilik: artis = pay x faktor (Akin vd. 2020: 2019 olcumu 582.16 g/kWh guce gore agirlikli; 2024 model tahmini 103.0 g/kWh)
