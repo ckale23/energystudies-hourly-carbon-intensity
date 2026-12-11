@@ -8,7 +8,7 @@ Data for the article "Resource-Based Hourly Dynamic Carbon Intensity of Electric
 
 - `gen_<source>_MWh`: generation of the combined series by source (MWh). Thermal sources (natural gas, LNG, lignite, asphaltite,
   imported coal, hard coal, fuel oil, naphtha) are from the EXIST real-time generation series; renewable and other sources from the
-  EXIST settlement injection quantity series. Source: EXIST Transparency Platform, https://seffaflik.epias.com.tr.
+  EXIST settlement-based power generation (SBPG) series. Source: EXIST Transparency Platform, https://seffaflik.epias.com.tr.
 - `gen_total_MWh`: sum of the fifteen sources; net imports are excluded.
 - `ci_setA_direct_kgCO2_per_MWh`: direct CO2 intensity with the fuel-specific factors of the Ministry of Energy and Natural Resources (MENR) for the year (2023 factors for 2024-2025).
 - `ci_setA_2023factors_direct_kgCO2_per_MWh`: direct CO2 intensity with the 2023 MENR factors for all years.
@@ -21,7 +21,7 @@ Data for the article "Resource-Based Hourly Dynamic Carbon Intensity of Electric
 2020-2023; `etkb_net_2020.csv`: MENR net-basis factors for 2020.
 
 ## code/
-- `veri/kod/epias_cek.py`: retrieval of the EXIST real-time generation and settlement injection quantity series with the eptr2 client. EXIST
+- `veri/kod/epias_cek.py`: retrieval of the EXIST real-time generation and SBPG series with the eptr2 client. EXIST
   account credentials are read from a local file that is not included.
 - `veri/kod/etkb_faktorleri.py`, `veri/kod/etkb_net_2020.py`: transcription of the MENR factor forms.
 - `analiz/karbon_yogunlugu.py`: construction of the combined series, Eq. 1-3 of the article and all tables.
