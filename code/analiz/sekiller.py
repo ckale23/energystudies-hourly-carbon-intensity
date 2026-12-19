@@ -55,7 +55,7 @@ ax = axes[0]
 cmap = LinearSegmentedColormap.from_list("ci", ["#1b7837", "#f7f7f7", "#b2182b"])
 im = ax.imshow(HM.values, aspect="auto", cmap=cmap, origin="lower", vmin=280, vmax=540)
 ax.set_xticks(range(0, 24, 3)); ax.set_xticklabels([f"{h:02d}" for h in range(0, 24, 3)]); ax.set_yticks(range(12)); ax.set_yticklabels(["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"])
-ax.set_xlabel("Hour of day (TRT)"); ax.grid(False)
+ax.set_xlabel("Hour of day (UTC+3)"); ax.grid(False)
 cb = f.colorbar(im, ax=ax, fraction=0.04, pad=0.02); cb.set_label("Mean direct CI, 2020-2025 (kg CO$_2$ MWh$^{-1}$)", fontsize=7); cb.ax.tick_params(labelsize=6.5)
 panel(ax, 0, x=-0.1)
 ax = axes[1]
@@ -63,7 +63,7 @@ cols = [SERIES[5], SERIES[0], SERIES[2], SERIES[3], SERIES[4], SERIES[1], SERIES
 for i, y in enumerate(yrs):
     p = T3b[T3b.year == y]
     ax.plot(p.hour, p.CI_mean, color=cols[i % len(cols)], linewidth=1.1, label=str(y))
-ax.set_xticks(range(0, 24, 3)); ax.set_xlabel("Hour of day (TRT)"); ax.set_ylabel("Mean direct CI (kg CO$_2$ MWh$^{-1}$)")
+ax.set_xticks(range(0, 24, 3)); ax.set_xlabel("Hour of day (UTC+3)"); ax.set_ylabel("Mean direct CI (kg CO$_2$ MWh$^{-1}$)")
 ax.legend(ncol=2, fontsize=6, loc="upper right"); panel(ax, 1, x=-0.2)
 save(f, os.path.join(OUT, "Fig5_isi_haritasi_gunici.png"))
 
@@ -81,7 +81,7 @@ for i, (ax, s) in enumerate(zip(axes.ravel(), ["Winter", "Spring", "Summer", "Au
     ax.set_title(s, loc="left", fontsize=8.5); ax.set_xticks(range(0, 24, 4)); panel(ax, i, x=-0.16)
     if i == 0:
         h1, l1 = ax.get_legend_handles_labels(); h2, l2 = ax2.get_legend_handles_labels(); ax.legend(h1 + h2, l1 + l2, fontsize=6, loc="lower left")
-axes[1, 0].set_xlabel("Hour of day (TRT)"); axes[1, 1].set_xlabel("Hour of day (TRT)")
+axes[1, 0].set_xlabel("Hour of day (UTC+3)"); axes[1, 1].set_xlabel("Hour of day (UTC+3)")
 axes[0, 0].set_ylabel("CI (kg CO$_2$(e) MWh$^{-1}$)"); axes[1, 0].set_ylabel("CI (kg CO$_2$(e) MWh$^{-1}$)")
 f.tight_layout(); save(f, os.path.join(OUT, "Fig4_mevsimsel_gunici.png"))
 
