@@ -41,5 +41,6 @@ Comments in the code are in Turkish. The code was run with Python 3.11, pandas 2
    `python code/analiz/sekiller.py` (figures).
 
 ## License
-Data and code are released under the Creative Commons Attribution 4.0 International license (CC BY 4.0),
-https://creativecommons.org/licenses/by/4.0/. The EXIST and Ember source data remain subject to the terms of their providers.
+The code in `code/` is released under the MIT License. The data files in `data/` are released under the
+Creative Commons Attribution 4.0 International license (CC BY 4.0), https://creativecommons.org/licenses/by/4.0/.
+The EXIST and Ember source data remain subject to the terms of their providers. See `LICENSE` for the full text.
